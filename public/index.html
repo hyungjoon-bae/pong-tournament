@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101827"><title>술자리 탁구 토너먼트</title>
+<style>
+:root{color-scheme:dark;--bg:#101827;--panel:#1b293c;--line:#30435c;--mint:#5ef0b2;--muted:#9fb0c5;--yellow:#ffd166}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -10%,#263c55,#101827 55%);font-family:system-ui,-apple-system,sans-serif;color:#f6f8fb;min-height:100vh}
+main{width:min(760px,100%);margin:auto;padding:20px 15px 50px}.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:21px;margin:4px 0 18px}.ball{width:36px;height:36px;border-radius:50%;background:var(--mint);color:#102235;display:grid;place-items:center;font-size:22px}
+.card{background:rgba(27,41,60,.94);border:1px solid var(--line);border-radius:20px;padding:18px;margin:13px 0;box-shadow:0 12px 35px #0002}
+h1{font-size:25px;margin:5px 0 8px}h2{font-size:18px;margin:0 0 13px}.muted{color:var(--muted);font-size:13px}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+input{width:100%;padding:15px 14px;border-radius:12px;border:1px solid var(--line);background:#111d2c;color:white;font-size:16px;margin:7px 0}
+button{border:0;border-radius:13px;padding:14px 16px;font-size:15px;font-weight:800;background:var(--mint);color:#102235;cursor:pointer}
+button.secondary{background:#31445d;color:#fff}button:disabled{opacity:.35;cursor:not-allowed}.stack{display:grid;gap:9px}.hidden{display:none!important}
+.players{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.player{background:#122033;border:1px solid #2b4059;border-radius:12px;padding:10px;font-size:14px;display:flex;gap:8px;align-items:center}.dot{width:8px;height:8px;border-radius:50%;background:var(--mint)}.dot.off{background:#68788d}
+.pill{font-size:11px;color:#102235;background:var(--mint);padding:4px 8px;border-radius:99px;font-weight:900}.notice{padding:11px;border-radius:12px;background:#13273a;color:#d9e8f8;font-size:13px;margin-top:10px}
+.progress{height:8px;background:#101b2a;border-radius:99px;overflow:hidden;margin:10px 0}.progress>i{display:block;height:100%;background:var(--mint)}
+.arena{background:#071321;border:2px solid #37516d;border-radius:17px;padding:8px;touch-action:none;position:relative}
+canvas{width:100%;display:block;aspect-ratio:1.65/1;border-radius:10px;touch-action:none}
+.score{font-size:30px;font-weight:950;text-align:center;letter-spacing:7px;margin:0 0 8px}.score span{color:var(--mint)}
+.tag{font-size:12px;color:var(--yellow);font-weight:800}.matchrow{display:flex;align-items:center;gap:8px;padding:10px;background:#132236;border-radius:11px;margin:7px 0;font-size:13px}.matchrow b{flex:1}.rank{font-size:19px;width:32px}
+@media(max-width:420px){main{padding:14px 11px 35px}.card{padding:15px}.players{gap:6px}.player{padding:9px;font-size:13px}}
+</style>
+</head>
+<body><main>
+<div class="brand"><div class="ball">🏓</div> 술자리 탁구 토너먼트</div>
+
+<section id="home" class="card">
+<h1>10명이 모이면 토너먼트 시작!</h1><p class="muted">각자 휴대폰으로 접속해 1:1 탁구 대결을 즐겨보세요.</p>
+<div class="stack">
+<input id="name" maxlength="14" placeholder="내 이름 입력" autocomplete="nickname">
+<button id="create">새 게임방 만들기 (방장)</button>
+<div class="row"><span class="muted">초대받은 참가자라면</span></div>
+<input id="roomCode" maxlength="6" placeholder="방 코드 6자리">
+<button class="secondary" id="join">게임방 참가하기</button>
+</div><div id="homeError" class="notice hidden"></div>
+</section>
+
+<section id="lobby" class="card hidden">
+<div class="row"><div><div class="muted">게임방 코드</div><h1 id="codeText" style="letter-spacing:3px"></h1></div><span class="pill" id="role">참가자</span></div>
+<div class="row"><b>참가자 현황</b><b id="count">0 / 10명</b></div><div class="progress"><i id="bar" style="width:0%"></i></div>
+<div id="players" class="players"></div>
+<div id="lobbyNotice" class="notice">10명 모두 접속하면 게임을 시작할 수 있어요.</div>
+<div class="stack" style="margin-top:13px">
+<button id="share">카카오톡 / 링크로 초대하기</button>
+<button id="start" disabled>10명 모두 접속하면 시작 가능</button>
+</div>
+</section>
+
+<section id="game" class="hidden">
+<div class="card">
+<div class="row"><div><div class="muted">현재 경기</div><h1 id="matchTitle">대진 대기</h1></div><span class="pill" id="spectatorTag">관전 중</span></div>
+<div id="versus" class="row" style="margin:10px 0 4px"><b>선수 A</b><span class="muted">VS</span><b>선수 B</b></div>
+<div class="score"><span id="scoreA">0</span> : <span id="scoreB">0</span></div>
+<div class="arena"><canvas id="pong" width="900" height="545"></canvas></div>
+<p id="gameHint" class="muted" style="text-align:center;margin:10px 0 0">내 경기 차례가 되면 화면을 드래그해 패들을 움직이세요.</p>
+<div id="gameNotice" class="notice"></div>
+<button id="nextMatch" class="hidden" style="width:100%;margin-top:12px">다음 경기 시작</button>
+</div>
+<div class="card"><h2>🏆 순위 현황</h2><div id="standings" class="muted">경기 종료 후 순위가 표시됩니다.</div></div>
+<div class="card"><h2>📋 경기 진행</h2><div id="history" class="muted">대진표가 생성되면 경기가 표시됩니다.</div></div>
+</section>
+</main>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket=io(); let room=null, me=null, isAdmin=false, current=null, lastGame=null, history=[];
+const $=id=>document.getElementById(id);
+function show(id){["home","lobby","game"].forEach(x=>$(x).classList.toggle("hidden",x!==id))}
+function err(s){$("homeError").textContent=s;$("homeError").classList.remove("hidden")}
+function saveIdentity(){localStorage.setItem("pongIdentity",JSON.stringify({code:room,name:me}));}
+function enter(data,name){room=data.code;me=name;isAdmin=data.admin;saveIdentity();$("codeText").textContent=room;$("role").textContent=isAdmin?"방장":"참가자";show("lobby");}
+$("create").onclick=()=>{const name=$("name").value.trim();if(!name)return err("이름을 입력해 주세요.");socket.emit("createRoom",{name},res=>{if(!res.ok)return err(res.error);enter(res,name);});};
+$("join").onclick=()=>{const name=$("name").value.trim(),code=$("roomCode").value.trim().toUpperCase();if(!name||!code)return err("이름과 방 코드를 입력해 주세요.");socket.emit("joinRoom",{name,code},res=>{if(!res.ok)return err(res.error);enter(res,name);});};
+$("share").onclick=async()=>{const url=location.origin+"/?room="+room;const text=`🏓 술자리 탁구 토너먼트에 초대합니다!\\n방 코드: ${room}\\n참가 링크: ${url}`;try{if(navigator.share)await navigator.share({title:"탁구 토너먼트 초대",text,url});else{await navigator.clipboard.writeText(text);alert("초대 링크와 방 코드가 복사됐어요. 카카오톡에 붙여넣으세요!");}}catch(e){}};
+$("start").onclick=()=>socket.emit("startTournament");
+$("nextMatch").onclick=()=>socket.emit("startNextMatch");
+socket.on("room",r=>{
+ room=r.code; current=r.currentMatch;
+ if(!r.started){show("lobby");$("count").textContent=`${r.players.length} / 10명`;$("bar").style.width=(r.players.length*10)+"%";
+ $("players").innerHTML=r.players.map(p=>`<div class="player"><i class="dot ${p.online?"":"off"}"></i>${escapeHtml(p.name)} ${p.online?"":"(연결 끊김)"}</div>`).join("");
+ $("lobbyNotice").textContent=r.notice;
+ const can=isAdmin&&r.players.length===10&&r.players.every(p=>p.online);
+ $("start").disabled=!can;$("start").textContent=can?"🏓 토너먼트 시작":"10명 모두 접속하면 시작 가능";
+ } else {
+ show("game"); $("role").textContent=isAdmin?"방장":"참가자";
+ $("nextMatch").classList.toggle("hidden",!isAdmin||!!r.currentMatch||r.finished);
+ $("nextMatch").disabled=!!r.currentMatch||r.finished;
+ $("nextMatch").textContent=r.finished?"토너먼트 종료":r.currentMatch?"경기 진행 중":"다음 경기 시작";
+ $("gameNotice").textContent=r.notice||"";
+ if(r.currentMatch){renderMatch(r.currentMatch);lastGame={ball:r.currentMatch.ball,score:r.currentMatch.score,paddles:r.currentMatch.paddles};draw();}
+ else {$("matchTitle").textContent=r.finished?"토너먼트 종료":"다음 경기 대기";$("versus").innerHTML="<b>다음 경기 준비 중</b>";$("spectatorTag").textContent="대기 중";$("scoreA").textContent="0";$("scoreB").textContent="0";drawIdle();}
+ if(r.standings&&r.standings.length){$("standings").innerHTML=r.standings.map(p=>`<div class="matchrow"><span class="rank">${["🥇","🥈","🥉","4️⃣","5️⃣"][p.rank-1]}</span><b>${escapeHtml(p.name)}</b><span>${p.rank}위</span></div>`).join("");}
+ if(r.lastMatch){const key=r.lastMatch.label+r.lastMatch.winner+r.lastMatch.loser;if(!history.some(x=>x.key===key))history.unshift({key,...r.lastMatch});}
+ $("history").innerHTML=history.map(m=>`<div class="matchrow"><b>${escapeHtml(m.label)}</b><span>${escapeHtml(m.winner)} 승리</span><span class="muted">${m.score.join(":")}</span></div>`).join("")||"아직 완료된 경기가 없습니다.";
+ }
+});
+socket.on("game",g=>{lastGame=g;$("scoreA").textContent=g.score[0];$("scoreB").textContent=g.score[1];draw();});
+function renderMatch(m){
+ $("matchTitle").textContent=m.label;
+ $("versus").innerHTML=`<b>${escapeHtml(m.players[0].name)}</b><span class="muted">VS</span><b>${escapeHtml(m.players[1].name)}</b>`;
+ const i=m.players.findIndex(p=>p.name===me);const playing=i>=0;
+ $("spectatorTag").textContent=playing?"🎮 내 경기":"👀 관전 중";
+ $("gameHint").textContent=playing?"화면을 위아래로 드래그해 패들을 움직이세요.":"현재 경기를 관전하고 있어요.";
+ $("scoreA").textContent=m.score[0];$("scoreB").textContent=m.score[1];
+ if(m.ball)lastGame={ball:m.ball,score:m.score,paddles:m.paddles};
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+const canvas=$("pong"),ctx=canvas.getContext("2d");let dragging=false;
+function drawIdle(){lastGame=null;draw();}
+function draw(){
+ const w=canvas.width,h=canvas.height;ctx.fillStyle="#081726";ctx.fillRect(0,0,w,h);
+ ctx.strokeStyle="#28435d";ctx.setLineDash([12,14]);ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(w/2,15);ctx.lineTo(w/2,h-15);ctx.stroke();ctx.setLineDash([]);
+ ctx.fillStyle="#17334b";ctx.fillRect(24,18,12,h-36);ctx.fillRect(w-36,18,12,h-36);
+ const m=current;let left=.5,right=.5;
+ if(lastGame&&lastGame.paddles){left=lastGame.paddles[0];right=lastGame.paddles[1];}
+ ctx.fillStyle="#5ef0b2";ctx.shadowColor="#5ef0b2";ctx.shadowBlur=15;
+ ctx.fillRect(52,left*h-65,15,130);ctx.fillRect(w-67,right*h-65,15,130);
+ ctx.shadowBlur=0;
+ if(lastGame&&lastGame.ball){ctx.beginPath();ctx.arc(lastGame.ball.x*w,lastGame.ball.y*h,13,0,Math.PI*2);ctx.fillStyle="#fff";ctx.shadowColor="#fff";ctx.shadowBlur=18;ctx.fill();ctx.shadowBlur=0;}
+ else{ctx.fillStyle="#617b95";ctx.font="bold 25px system-ui";ctx.textAlign="center";ctx.fillText("NEXT MATCH",w/2,h/2);}
+}
+function sendPaddle(e){if(!current)return;const idx=current.players.findIndex(p=>p.name===me);if(idx<0)return;const rect=canvas.getBoundingClientRect();const y=Math.max(0,Math.min(1,(e.clientY-rect.top)/rect.height));socket.emit("paddle",{y});}
+canvas.addEventListener("pointerdown",e=>{dragging=true;canvas.setPointerCapture(e.pointerId);sendPaddle(e);});
+canvas.addEventListener("pointermove",e=>{if(dragging)sendPaddle(e);});
+canvas.addEventListener("pointerup",()=>dragging=false);canvas.addEventListener("pointercancel",()=>dragging=false);
+const params=new URLSearchParams(location.search);if(params.get("room"))$("roomCode").value=params.get("room").toUpperCase();
+const saved=localStorage.getItem("pongIdentity");
+if(saved){try{const x=JSON.parse(saved);if(x.code&&x.name){socket.on("connect",()=>socket.emit("rejoinRoom",x,res=>{if(res.ok)enter(res,x.name);}));}}catch(e){}}
+draw();
+</script></body></html>
