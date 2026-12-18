@@ -1,0 +1,17 @@
+{
+  "name": "pong-tournament-party",
+  "version": "1.0.0",
+  "private": true,
+  "description": "10-player real-time table tennis tournament party web app",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  }
+}
